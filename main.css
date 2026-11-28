@@ -192,7 +192,7 @@ canvas {
   white-space: nowrap;
 }
 
-.section-details[hidden] {
+body[data-developer-mode="false"] [data-developer-only] {
   display: none;
 }
 

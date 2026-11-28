@@ -189,6 +189,7 @@ test("review video: TDA intro and queued song handoff", async ({ page }, testInf
 
   await devMode.click();
   await page.waitForTimeout(1_500);
+  await page.screenshot({ path: testInfo.outputPath("tda-canvas-only.png"), fullPage: true });
   await page.keyboard.press("q");
   await emit(0xfc);
   await page.locator("#canvas").scrollIntoViewIfNeeded();

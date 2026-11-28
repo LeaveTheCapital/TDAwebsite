@@ -125,8 +125,6 @@ const sectionId = getOutput("#section-id");
 const sectionNotes = getOutput("#section-notes");
 const midiDevice = getOutput("#midi-device");
 const midiInputSelect = getSelect("#midi-input");
-const developerControls = getElement("#developer-controls");
-const developerSectionDetails = getElement("#developer-section-details");
 const developerModeButton = getButton("#developer-mode-button");
 const defaultSongProgram = songsByProgram.keys().next().value;
 
@@ -192,9 +190,6 @@ function isTextEntryTarget(target: EventTarget | null) {
 
 function setDeveloperModeEnabled(enabled: boolean) {
   isDeveloperModeEnabled = enabled;
-  developerControls.hidden = !enabled;
-  developerSectionDetails.hidden = !enabled;
-  queuedSongOutput.hidden = !enabled;
   developerModeButton.setAttribute("aria-pressed", String(enabled));
   document.body.dataset.developerMode = String(enabled);
 }
