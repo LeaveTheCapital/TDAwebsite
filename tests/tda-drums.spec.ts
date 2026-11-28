@@ -188,6 +188,13 @@ test("review video: TDA intro and queued song handoff", async ({ page }, testInf
   await page.screenshot({ path: testInfo.outputPath("gcses-with-next-song.png"), fullPage: true });
 
   await devMode.click();
+  await page.evaluate(() => {
+    const probe = (
+      globalThis as typeof globalThis & { midiProbe: { emit(status: number): void } }
+    ).midiProbe;
+    const firstVersePulse = 12 * 4 * 24;
+    for (let pulse = 0; pulse < firstVersePulse; pulse += 1) probe.emit(0xf8);
+  });
   await page.waitForTimeout(1_500);
   await page.screenshot({ path: testInfo.outputPath("tda-canvas-only.png"), fullPage: true });
   await page.keyboard.press("q");
