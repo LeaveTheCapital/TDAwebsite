@@ -1,6 +1,6 @@
 # Pi audio notes
 
-The below is copied across from another repo i have called pi-midi-router where i setup pi midi routing to connect
+The below is copied across from another repo i have called pimidi where i setup pi midi routing to connect
 the devices for my TDA live set. I managed to ge audio in over usb from my Elektron Tonverk.
 Nothing is imlemented in this repo yet. 
 
