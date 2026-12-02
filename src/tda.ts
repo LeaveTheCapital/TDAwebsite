@@ -8,6 +8,7 @@ import {
 import "../main.css";
 import { ScrollingLyrics } from "./scrolling-lyrics.ts";
 import { renderSvgWordmark } from "./svg-wordmark.ts";
+import { applySongSpecials } from "./song-specials.ts";
 
 import "./audio-visualizer.ts";
 import {
@@ -150,6 +151,11 @@ let queuedSongProgram: number | undefined;
 let activeSong: Song | undefined;
 let activeSectionIndex = -1;
 let activeSectionEndPulse = 0;
+let stopActiveSpecials = () => {};
+const specialCanvas = document.createElement("canvas");
+specialCanvas.className = "song-special-canvas";
+specialCanvas.setAttribute("aria-hidden", "true");
+document.body.append(specialCanvas);
 let activeLyricCues: LyricCue[] = [];
 let activeLyricCueIndex = -1;
 let nextLyricCuePulse = Number.POSITIVE_INFINITY;
@@ -794,6 +800,9 @@ function setMidiDevice(name?: string) {
 }
 
 function startSelectedSong() {
+  stopActiveSpecials();
+  stopActiveSpecials = () => {};
+  specialCanvas.classList.remove("is-active");
   scrollingLyrics.reset();
   activeSong = selectedSongProgram === undefined
     ? undefined
@@ -829,6 +838,8 @@ function moveToNextSongSection() {
 
   activeSectionIndex += 1;
   const section = activeSong.sections[activeSectionIndex];
+  stopActiveSpecials();
+  stopActiveSpecials = applySongSpecials(specialCanvas, activeSong.specials, section);
   const sectionBeats = section.bars * beatsPerBar + section.beats;
   const sectionStartPulse = activeSectionEndPulse;
 

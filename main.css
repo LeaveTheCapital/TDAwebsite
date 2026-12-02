@@ -121,6 +121,18 @@ canvas {
   background: black;
 }
 
+.song-special-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: none;
+  pointer-events: none;
+}
+
+.song-special-canvas.is-active {
+  display: block;
+}
+
 .svg-letter-preview {
   display: flex;
   justify-content: center;

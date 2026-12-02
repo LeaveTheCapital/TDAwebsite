@@ -11,6 +11,7 @@ export interface SongSection {
 export interface Song {
   name: string;
   hasMidiDrumNotes?: boolean;
+  specials?: import("./song-specials.ts").SongSpecial[];
   sections: SongSection[];
 }
 
@@ -108,6 +109,7 @@ Like extra-curricular activities`,
     {
       name: "mugs game",
       hasMidiDrumNotes: true,
+      specials: [{ id: "pastel-fireworks", sections: ["Intro", "Bass Intro", "Chorus With Backing", "Outro Instrumental", "Outro Instrumental bass"] }],
       sections: [
         { id: "Intro", bars: 1, beats: 0, lyrics: null, silent: true },
         { id: "Intro", bars: 1, beats: 0, lyrics: null },
