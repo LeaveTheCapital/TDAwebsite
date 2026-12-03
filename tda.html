@@ -9,8 +9,8 @@
 </head>
 
 <body>
-    <div class="canvas-container">
-        <div class="svg-letter-preview" role="img" aria-label="Animated outlined capitals TDA">
+    <div id="performance-canvases" class="canvas-container">
+        <div class="svg-letter-preview" data-developer-only role="img" aria-label="Animated outlined capitals TDA">
             <svg class="svg-core-t" viewBox="-2 -2 104 104" aria-hidden="true">
                 <path class="svg-core-outline svg-core-outline--left" d="M 0 0 V 28.889 H 35 V 100 H 50" />
                 <path class="svg-core-outline svg-core-outline--right" d="M 0 0 H 100 V 28.889 H 65 V 100 H 50" />
@@ -19,31 +19,30 @@
             <svg class="svg-core-a" viewBox="-2 -2 104 104" aria-hidden="true"></svg>
         </div>
         <canvas id="canvas" width="900" height="400"></canvas>
-        <div id="developer-section-details" class="section-details" aria-label="Active song section" aria-live="polite">
+        <div class="section-details" data-developer-only aria-label="Active song section" aria-live="polite">
             <output id="song-name">Song: –</output>
             <output id="section-id">Section: –</output>
             <output id="section-notes">Notes: –</output>
         </div>
         <canvas id="midi-overlay" class="midi-overlay" width="900" height="140" aria-label="Drum animation"></canvas>
-        <div class="dice-container">
+        <div class="dice-container" data-developer-only>
             <button id="roll-die" class="dice-button" type="button" aria-label="Roll the die">
                 <canvas id="dice-canvas" class="dice-canvas" width="260" height="260" aria-hidden="true"></canvas>
             </button>
             <output id="dice-result" class="dice-result" aria-live="polite">Click the dice to roll</output>
         </div>
     </div>
-    <div class="transport-status" role="status" aria-label="MIDI clock status">
+    <div class="transport-status" data-developer-only role="status" aria-label="MIDI clock status">
         <div class="developer-mode-control">
             <button id="developer-mode-button" class="developer-mode-button" type="button"
-                aria-pressed="true" aria-keyshortcuts="Q"
-                aria-controls="developer-controls developer-section-details queued-song">Dev mode</button>
+                aria-pressed="true" aria-keyshortcuts="Q" title="Hide developer controls. Press Q to show them again.">Dev mode</button>
         </div>
         <div class="transport-readout">
             <div class="transport-metrics">
                 <output id="transport-position">Bar – · Beat –</output>
                 <output id="clock-bpm">– BPM</output>
             </div>
-            <output id="queued-song" hidden>Queued song: –</output>
+            <output id="queued-song">Queued song: –</output>
         </div>
         <span class="song-status">
             <button id="use-speech-text" type="button" aria-pressed="false">Use speech text</button>
@@ -53,7 +52,7 @@
             <option value="">No MIDI inputs</option>
         </select>
     </div>
-    <section id="developer-controls" aria-label="Developer controls">
+    <section id="developer-controls" data-developer-only aria-label="Developer controls">
         <div class="canvas-control stroke-width-control">
             <label for="stroke-width">Line thickness</label>
             <input id="stroke-width" type="range" min="0.1" max="5" step="0.1" value="2">
@@ -91,7 +90,7 @@
             <div id="song-buttons" class="song-buttons" role="group" aria-label="MIDI songs"></div>
         </div>
     </section>
-    <section class="audio-monitor" aria-label="Live audio input">
+    <section class="audio-monitor" data-developer-only aria-label="Live audio input">
         <div class="audio-controls">
             <button id="enable-audio" type="button">Enable audio</button>
             <button id="stop-audio" type="button" disabled>Stop audio</button>

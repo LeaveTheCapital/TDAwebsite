@@ -192,8 +192,38 @@ canvas {
   white-space: nowrap;
 }
 
-.section-details[hidden] {
+body[data-developer-mode="false"] [data-developer-only] {
   display: none;
+}
+
+body[data-developer-mode="false"] .canvas-container {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) min(25%, 100vw * 140 / 900);
+}
+
+body[data-developer-mode="false"] .lyrics-viewport {
+  width: 100%;
+  height: 100%;
+}
+
+body[data-developer-mode="false"] .lyrics-viewport:not(.is-scrolling) .lyrics-track,
+body[data-developer-mode="false"] .lyrics-viewport:not(.is-scrolling) canvas,
+body[data-developer-mode="false"] .midi-overlay {
+  height: 100%;
+}
+
+body[data-developer-mode="false"] .lyrics-viewport:not(.is-scrolling) canvas,
+body[data-developer-mode="false"] .midi-overlay {
+  object-fit: contain;
+}
+
+body[data-developer-mode="false"] .is-scrolling .lyrics-track {
+  left: 50%;
+  translate: -50%;
+  transform-origin: top center;
 }
 
 .audio-monitor {
@@ -622,6 +652,7 @@ canvas {
 .is-scrolling .lyrics-track {
   position: absolute;
   inset: 0 auto auto 0;
+  transform-origin: top left;
   will-change: transform;
 }
 

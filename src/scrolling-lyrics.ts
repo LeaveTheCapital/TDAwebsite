@@ -1,3 +1,5 @@
+const scrollingViewportHeight = 600;
+
 export class ScrollingLyrics {
   private readonly viewport = document.createElement("div");
   private readonly track = document.createElement("div");
@@ -48,9 +50,8 @@ export class ScrollingLyrics {
     if (!this.active) {
       this.active = true;
       this.viewport.classList.add("is-scrolling");
-      this.viewport.style.aspectRatio = `${width} / 600`;
+      this.viewport.style.aspectRatio = `${width} / ${scrollingViewportHeight}`;
       this.track.style.width = `${width}px`;
-      this.track.style.transformOrigin = "top left";
       this.top = 40;
       this.lastFrame = performance.now();
       this.draw(this.lastFrame);
@@ -119,9 +120,12 @@ export class ScrollingLyrics {
     const elapsed = Math.max(0, timestamp - this.lastFrame);
     this.lastFrame = timestamp;
     this.offset += (target - this.offset) * (1 - Math.exp(-elapsed / 100));
-    const scale = this.viewport.clientWidth / Number.parseFloat(this.track.style.width);
+    const scale = Math.min(
+      this.viewport.clientWidth / Number.parseFloat(this.track.style.width),
+      this.viewport.clientHeight / scrollingViewportHeight,
+    );
     this.track.style.transform = `scale(${scale}) translateY(${-this.offset}px)`;
-    while (this.history.length > 0 && this.history[0].bottom < this.offset - 600) {
+    while (this.history.length > 0 && this.history[0].bottom < this.offset - scrollingViewportHeight) {
       this.history.shift()?.canvas.remove();
     }
     this.frame = requestAnimationFrame((nextTimestamp) => { this.draw(nextTimestamp); });

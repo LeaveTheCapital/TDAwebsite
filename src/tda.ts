@@ -125,9 +125,8 @@ const sectionId = getOutput("#section-id");
 const sectionNotes = getOutput("#section-notes");
 const midiDevice = getOutput("#midi-device");
 const midiInputSelect = getSelect("#midi-input");
-const developerControls = getElement("#developer-controls");
-const developerSectionDetails = getElement("#developer-section-details");
 const developerModeButton = getButton("#developer-mode-button");
+const performanceCanvases = getElement("#performance-canvases");
 const defaultSongProgram = songsByProgram.keys().next().value;
 
 let backgroundHue: number | undefined;
@@ -160,7 +159,9 @@ let isDeveloperModeEnabled = true;
 
 startFakeMidiButton.addEventListener("click", startFakeMidiTimer);
 stopFakeMidiButton.addEventListener("click", stopFakeMidiTimer);
-developerModeButton.addEventListener("click", toggleDeveloperMode);
+developerModeButton.addEventListener("click", () => {
+  void toggleDeveloperMode();
+});
 midiInputSelect.addEventListener("change", () => {
   connectToMidiInput(midiInputSelect.value);
 });
@@ -176,12 +177,23 @@ document.addEventListener("keydown", (event) => {
     return;
   }
 
-  toggleDeveloperMode();
+  void toggleDeveloperMode();
 });
 setDeveloperModeEnabled(isDeveloperModeEnabled);
 
-function toggleDeveloperMode() {
+async function toggleDeveloperMode() {
   setDeveloperModeEnabled(!isDeveloperModeEnabled);
+
+  try {
+    if (!isDeveloperModeEnabled && document.fullscreenEnabled && !document.fullscreenElement) {
+      await performanceCanvases.requestFullscreen();
+    }
+    if (isDeveloperModeEnabled && document.fullscreenElement === performanceCanvases) {
+      await document.exitFullscreen();
+    }
+  } catch {
+    return;
+  }
 }
 
 function isTextEntryTarget(target: EventTarget | null) {
@@ -192,9 +204,6 @@ function isTextEntryTarget(target: EventTarget | null) {
 
 function setDeveloperModeEnabled(enabled: boolean) {
   isDeveloperModeEnabled = enabled;
-  developerControls.hidden = !enabled;
-  developerSectionDetails.hidden = !enabled;
-  queuedSongOutput.hidden = !enabled;
   developerModeButton.setAttribute("aria-pressed", String(enabled));
   document.body.dataset.developerMode = String(enabled);
 }
