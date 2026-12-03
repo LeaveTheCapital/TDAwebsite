@@ -166,6 +166,30 @@ test("each drum gains colour on its first note and a new song starts grey", asyn
   await expect(overlay).toHaveAttribute("data-hand-clap-played", "false");
 });
 
+test("review video: Mugs Game fireworks on an instrumental section", async ({ page }, testInfo) => {
+  await page.goto("/tda.html");
+  await page.waitForFunction(() => (
+    globalThis as typeof globalThis & { midiProbe?: { isReady(): boolean } }
+  ).midiProbe?.isReady());
+  await page.getByRole("button", { name: "mugs game" }).click();
+  await page.evaluate(() => {
+    const probe = (
+      globalThis as typeof globalThis & { midiProbe: { emit(...data: number[]): void } }
+    ).midiProbe;
+    probe.emit(0xfa);
+    for (let pulse = 0; pulse < 192; pulse += 1) probe.emit(0xf8);
+  });
+  await expect(page.locator("#transport-position")).toHaveAttribute("data-section", "Bass Intro");
+  const effects = page.locator(".song-special-canvas");
+  await expect(effects).toHaveClass(/is-active/);
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+  });
+  await page.waitForTimeout(1_500);
+  await page.screenshot({ path: testInfo.outputPath("mugs-game-instrumental-fireworks.png") });
+  await page.waitForTimeout(2_000);
+});
+
 test("review video: TDA intro and queued song handoff", async ({ page }, testInfo) => {
   await page.goto("/tda.html");
   await page.locator("#midi-device[data-device]").waitFor();
