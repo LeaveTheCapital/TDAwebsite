@@ -1,0 +1,28 @@
+[
+  {
+    "variant": "baseline",
+    "repeat": 0,
+    "callbackMs": 733.1000000089407,
+    "callbacks": 197,
+    "copies": 374,
+    "fills": 1301,
+    "maxCallbackMs": 12.799999997019768,
+    "opaque": 162202,
+    "width": 1800,
+    "height": 300,
+    "errors": []
+  },
+  {
+    "variant": "working",
+    "repeat": 0,
+    "callbackMs": 175.09999999403954,
+    "callbacks": 48,
+    "copies": 54,
+    "fills": 202,
+    "maxCallbackMs": 16.799999997019768,
+    "opaque": 162202,
+    "width": 1800,
+    "height": 300,
+    "errors": []
+  }
+]

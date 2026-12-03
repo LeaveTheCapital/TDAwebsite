@@ -53,6 +53,7 @@ export function createCoreGreyOutlineRenderer(target: CanvasRenderingContext2D):
   const grey = greyCanvas.getContext("2d");
   if (!context || !grey) throw new Error("A 2D canvas is required to draw the font.");
   let filledGlyphs: (FilledGlyph | undefined)[] = [];
+  let dirty = false;
 
   function paint() {
     target.save();
@@ -85,6 +86,7 @@ export function createCoreGreyOutlineRenderer(target: CanvasRenderingContext2D):
   return {
     context,
     reset(glyphs, lineWidth) {
+      dirty = false;
       outlineCanvas.width = target.canvas.width;
       outlineCanvas.height = target.canvas.height;
       greyCanvas.width = target.canvas.width;
@@ -118,7 +120,12 @@ export function createCoreGreyOutlineRenderer(target: CanvasRenderingContext2D):
       const progress = draw();
       const glyph = filledGlyphs[letterIndex];
       if (glyph) glyph.progress = Math.max(glyph.progress, Math.min(1, Math.max(0, progress)));
+      dirty = true;
+    },
+    flush() {
+      if (!dirty) return;
       paint();
+      dirty = false;
     },
   };
 }

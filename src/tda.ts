@@ -1213,11 +1213,7 @@ function clearAnimatedText(preserveScroll = false) {
     return;
   }
   scrollingLyrics.reset();
-  animationFrameIds.forEach((frameId) => {
-    cancelAnimationFrame(frameId);
-  });
-  animationFrameIds.clear();
-  animationFrameCallbacks.clear();
+  cancelPendingAnimationFrames();
   stopFlashing = true;
   textInput.value = "";
   resizeTextInput();
@@ -1494,8 +1490,25 @@ interface VerticalLineOptions {
   colour: string;
 }
 
-const animationFrameIds = new Set<number>();
 const animationFrameCallbacks = new Map<number, FrameRequestCallback>();
+let nextAnimationCallbackId = 0;
+let pendingAnimationFrame: number | undefined;
+
+function cancelPendingAnimationFrames() {
+  if (pendingAnimationFrame !== undefined) cancelAnimationFrame(pendingAnimationFrame);
+  pendingAnimationFrame = undefined;
+  animationFrameCallbacks.clear();
+}
+
+function runAnimationFrame(ms: number) {
+  pendingAnimationFrame = undefined;
+  const pendingCallbacks = [...animationFrameCallbacks];
+  for (const [id, callback] of pendingCallbacks) {
+    if (!animationFrameCallbacks.delete(id)) continue;
+    callback(ms);
+  }
+  fontRenderer.flush();
+}
 
 function startRemainingSongWords() {
   if (!currentWordAnimationSchedule) return;
@@ -1507,27 +1520,17 @@ function startRemainingSongWords() {
 function finishPendingSongLyrics() {
   if (!currentWordAnimationSchedule) return;
   startRemainingSongWords();
-  while (canvas.dataset.letterAnimationState === "running" && animationFrameIds.size > 0) {
-    const pendingFrames = [...animationFrameIds];
-    for (const frameId of pendingFrames) {
-      const callback = animationFrameCallbacks.get(frameId);
-      cancelAnimationFrame(frameId);
-      animationFrameIds.delete(frameId);
-      animationFrameCallbacks.delete(frameId);
-      callback?.(performance.now());
-    }
+  while (canvas.dataset.letterAnimationState === "running" && animationFrameCallbacks.size > 0) {
+    if (pendingAnimationFrame !== undefined) cancelAnimationFrame(pendingAnimationFrame);
+    runAnimationFrame(performance.now());
   }
 }
 
 function queueAnimationFrame(callback: FrameRequestCallback) {
-  const frameId = window.requestAnimationFrame((ms) => {
-    animationFrameIds.delete(frameId);
-    animationFrameCallbacks.delete(frameId);
-    callback(ms);
-  });
-
-  animationFrameIds.add(frameId);
-  animationFrameCallbacks.set(frameId, callback);
+  animationFrameCallbacks.set(nextAnimationCallbackId++, callback);
+  if (pendingAnimationFrame === undefined) {
+    pendingAnimationFrame = window.requestAnimationFrame(runAnimationFrame);
+  }
 }
 
 abstract class Letter {
@@ -2703,6 +2706,7 @@ function finishLetter(wordIndex: number) {
   }
 
   if (unfinishedLetters === 0) {
+    fontRenderer.flush();
     finalImage = getCanvasImageData(ctx, 0, 0, width, height);
     startTravellingCrossbars();
   }
@@ -2740,6 +2744,7 @@ function animateNextTravellingCrossbar(lineQueue: number[]) {
 }
 
 function completeLetterPhase() {
+  fontRenderer.flush();
   finalImage = getCanvasImageData(ctx, 0, 0, width, height);
   canvas.dataset.letterAnimationState = "complete";
   canvas.dispatchEvent(new CustomEvent("letterscomplete"));
@@ -2812,11 +2817,7 @@ function advanceScheduledWords() {
 }
 
 function startAnimation(lineWidth: number) {
-  animationFrameIds.forEach((frameId) => {
-    cancelAnimationFrame(frameId);
-  });
-  animationFrameIds.clear();
-  animationFrameCallbacks.clear();
+  cancelPendingAnimationFrames();
 
   stopFlashing = false;
   borderColour = "yellow";
@@ -2874,6 +2875,7 @@ function startAnimation(lineWidth: number) {
   } else {
     startNextSequentialWord();
   }
+  fontRenderer.flush();
 }
 
 const customCoreGlyphs: Partial<Record<string, new (width: number, height: number, letterIndex: number, onComplete: () => void) => Letter>> = {
