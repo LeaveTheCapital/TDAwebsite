@@ -1,24 +1,32 @@
 # Song-specific visual effects
 
-A song can opt into effects without putting effect code in the transport. Add a `specials` list to its entry in `src/songs.ts`; each entry names a renderer and the section IDs where it should run:
+To enable an effect for a song, add a `specials` list to its entry in `src/songs.ts`. Each entry names a renderer and the section IDs where it runs:
 
 ```ts
 specials: [{
-  id: "pastel-fireworks",
-  sections: ["Intro", "Outro Instrumental"],
+	id: "pastel-fireworks",
+	sections: ["Intro", "Outro Instrumental"],
 }],
 ```
 
-Keep the section list in the song data. Changing where an effect runs should not require editing its renderer. The IDs are matched against `SongSection.id`, so repeated IDs receive the same effect. Use distinct IDs if two same-named sections need different behavior.
+Keep the section list in the song data so you can change where an effect runs without editing its renderer. `applySongSpecials` matches the list against `SongSection.id`. Sections with the same ID receive the same effect. Use distinct IDs if those sections need different effects.
 
 ## Adding an effect
 
-Implement a `SongSpecialRenderer` in `src/song-specials.ts` or a separate module imported there. Its `start` method receives the special-effects canvas and active section, then returns a cleanup function. The transport calls that cleanup when the section changes or playback resets. Use it to stop timers or animation frames and remove listeners. Effects are started only for configured section IDs; unknown IDs are ignored.
+Implement a `SongSpecialRenderer` in `src/song-specials.ts` or a separate module imported there. Its `start` method receives the effects canvas and active section. It returns a cleanup function that the transport calls when the section changes or playback resets. Use that function to stop timers or animation frames and remove listeners. `applySongSpecials` starts effects only for the configured section IDs and ignores unknown renderer IDs.
 
-The shared effects canvas is fixed over the viewport and ignores pointer input. A renderer may draw there, or create its own elements when it needs a different layout. Keep renderer-specific drawing separate from song definitions and transport timing.
+The shared effects canvas is fixed over the viewport and ignores pointer input. A renderer can draw there or create its own elements for a different layout. Keep renderer-specific drawing separate from song definitions and transport timing.
 
 ## Pastel fireworks
 
-`pastel-fireworks` draws small pastel bursts across the visible viewport. The Mugs Game entry enables it for the instrumental sections: `Intro`, `Bass Intro`, the instrumental `Chorus With Backing`, and both instrumental outros. The lyrical sections are omitted from the list. If those sections are renamed or the selection changes, update the `sections` array in `src/songs.ts`.
+`pastel-fireworks` draws small pastel bursts across the visible viewport. Mugs Game enables it for these section IDs:
 
-Effects follow the MIDI section clock. Without the MIDI clock advancing, the active section will not change and its effect will remain active.
+- `Intro`
+- `Bass Intro`
+- `Chorus With Backing`
+- `Outro Instrumental`
+- `Outro Instrumental bass`
+
+Both `Chorus With Backing` sections receive the effect, including the section with lyrics. If you rename sections or change which sections get the effect, update the `sections` array in `src/songs.ts`.
+
+The MIDI clock controls section changes. If the clock stops advancing, the active section stays the same and its effect continues to animate.
