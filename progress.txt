@@ -1,0 +1,14 @@
+2026-12-03
+Prepared Ralph task from the user's font requirements. Worktree was clean.
+Read repository map and font.md. Core has declarative glyphs plus custom T, D, G, and travelling A animations.
+Next: implement a separate font renderer over a shared typed rendering boundary, integrate selection, and verify the complete feature.
+
+Task 1 complete.
+Implemented src/fonts/core-grey-outline.ts over the shared FontRenderer interface. Core draws directly; the new renderer composites uniformly fading fills and a grey copy of Core's animated outlines. Per-glyph progress is required by the abstract Letter base class. Font registration and selection use src/fonts/index.ts. Shared geometry and custom proportions live in src/fonts/core-geometry.ts. Replaced the long glyph dispatch conditional with definition and constructor tables.
+Preserved custom T/D/G animations and travelling As. D uses a gradient through Core's shared stem and curve colours. Fixed C's rounded terminal endpoints to meet the arcs exactly, as required for a closed fill contour. Completion callbacks now run after the final draw so final snapshots include every frame.
+Added contour and registration tests, a full-alphabet visual review recording, and font.md documentation.
+Checks passed: npm run typecheck; npm run lint; npm run build; npm run test:unit (11 tests); focused Core-Grey-Outline browser review (1 test); existing Core/dashed and queued-song handoff browser checks (2 tests); git diff --check.
+Parent independently inspected early/later fade captures, custom glyph completion, counters, marked As, and the full glyph sheet. Browser reported no page errors during the representative custom-glyph capture.
+Visual evidence: test-results/review-videos-review-video-64499-ill-fade-and-full-glyph-set/ contains fade, complete, and alphabet PNGs plus video.webm. Additional clock-controlled fade captures are /tmp/grey-fade-early.png and /tmp/grey-fade-later.png.
+Browser setup: system install-deps could not use sudo. Downloaded the three missing libraries into /tmp and ran Chromium with LD_LIBRARY_PATH=/tmp/tda-browser-libs/usr/lib/x86_64-linux-gnu under approved escalation. No system configuration changed.
+No blockers. No remaining task. No commits, pushes, or publishing.

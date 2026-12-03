@@ -6,6 +6,8 @@ import {
 } from "webmidi";
 
 import "../main.css";
+import { fonts, getFont } from "./fonts/index.ts";
+import { coreDefinitionsByLetter, coreProportions, getCoreDColours } from "./fonts/core-geometry.ts";
 import { ScrollingLyrics } from "./scrolling-lyrics.ts";
 import { renderSvgWordmark } from "./svg-wordmark.ts";
 import { applySongSpecials } from "./song-specials.ts";
@@ -28,63 +30,8 @@ import {
 } from "./drum-pattern.ts";
 import {
   aDefinition,
-  apostropheDefinition,
-  commaDefinition,
-  zeroDefinition,
-  oneDefinition,
-  twoDefinition,
-  threeDefinition,
-  bDefinition,
-  cDefinition,
-  dashedADefinition,
-  dashedBDefinition,
-  dashedCDefinition,
-  dashedDDefinition,
-  dashedEDefinition,
-  dashedFDefinition,
-  dashedGDefinition,
-  dashedHDefinition,
-  dashedIDefinition,
-  dashedJDefinition,
-  dashedKDefinition,
-  dashedLDefinition,
-  dashedMDefinition,
-  dashedNDefinition,
-  dashedODefinition,
-  dashedPDefinition,
-  dashedQDefinition,
-  dashedRDefinition,
-  dashedSDefinition,
-  dashedTDefinition,
-  dashedUDefinition,
-  dashedVDefinition,
-  dashedWDefinition,
-  dashedXDefinition,
-  dashedYDefinition,
-  dashedZDefinition,
-  eDefinition,
-  fDefinition,
   getBezierPoint,
   getPartialBezier,
-  hDefinition,
-  hyphenDefinition,
-  iDefinition,
-  jDefinition,
-  kDefinition,
-  lDefinition,
-  mDefinition,
-  nDefinition,
-  oDefinition,
-  pDefinition,
-  qDefinition,
-  rDefinition,
-  sDefinition,
-  uDefinition,
-  vDefinition,
-  wDefinition,
-  xDefinition,
-  yDefinition,
-  zDefinition,
   type DeclarativeStroke,
   type DashedGlyphDefinition,
   type GlyphDefinition,
@@ -1120,46 +1067,20 @@ void initialiseMidi();
 let letterAnimationStepScale = animationTiming.letterStepScale;
 let lightShowAnimationStepScale = animationTiming.lightShowStepScale;
 const query = new URLSearchParams(window.location.search);
-type FontName = "core" | "dashed";
-const dashedDefinitionsByLetter: Record<string, DashedGlyphDefinition> = {
-  A: dashedADefinition,
-  B: dashedBDefinition,
-  C: dashedCDefinition,
-  D: dashedDDefinition,
-  E: dashedEDefinition,
-  F: dashedFDefinition,
-  G: dashedGDefinition,
-  H: dashedHDefinition,
-  I: dashedIDefinition,
-  J: dashedJDefinition,
-  K: dashedKDefinition,
-  L: dashedLDefinition,
-  M: dashedMDefinition,
-  N: dashedNDefinition,
-  O: dashedODefinition,
-  P: dashedPDefinition,
-  Q: dashedQDefinition,
-  R: dashedRDefinition,
-  S: dashedSDefinition,
-  T: dashedTDefinition,
-  U: dashedUDefinition,
-  V: dashedVDefinition,
-  W: dashedWDefinition,
-  X: dashedXDefinition,
-  Y: dashedYDefinition,
-  Z: dashedZDefinition,
-};
-let selectedFont: FontName = query.get("font") === "dashed" ? "dashed" : "core";
-fontSelect.value = selectedFont;
-canvas.dataset.font = selectedFont;
+let selectedFont = getFont(query.get("font"));
+let fontRenderer = selectedFont.createRenderer(ctx);
+fontSelect.replaceChildren(...fonts.map((font) => new Option(font.label, font.id)));
+fontSelect.value = selectedFont.id;
+canvas.dataset.font = selectedFont.id;
 fontSelect.addEventListener("change", () => {
-  selectedFont = fontSelect.value === "dashed" ? "dashed" : "core";
-  canvas.dataset.font = selectedFont;
+  selectedFont = getFont(fontSelect.value);
+  fontRenderer = selectedFont.createRenderer(ctx);
+  canvas.dataset.font = selectedFont.id;
   const nextQuery = new URLSearchParams(window.location.search);
-  if (selectedFont === "core") {
+  if (selectedFont.id === "core") {
     nextQuery.delete("font");
   } else {
-    nextQuery.set("font", selectedFont);
+    nextQuery.set("font", selectedFont.id);
   }
   window.history.replaceState(
     null,
@@ -1484,14 +1405,14 @@ canvas.dataset.lineWidth = String(requestedLineWidth);
 
 let letterHeight = letterWidth;
 
-let tYEndPoint = letterWidth * (13 / 45);
-let aBottomLineWidth = letterWidth * 0.25;
-let aTopLineWidth = letterWidth * 0.15;
-let aInnerLineHeight = letterHeight / 2;
+let tYEndPoint = letterWidth * coreProportions.tTopHeight;
+let aBottomLineWidth = letterWidth * coreProportions.aFootWidth;
+let aTopLineWidth = letterWidth * coreProportions.aTopWidth;
+let aInnerLineHeight = letterHeight * coreProportions.aCrossbarHeight;
 let dAndGFirstStageDistance = letterHeight;
-let dAndGSecondStageDistance = letterHeight * 0.6;
-const gOpeningAngle = Math.PI / 6;
-const gInnerRadiusScale = 0.32;
+let dAndGSecondStageDistance = letterHeight * coreProportions.secondStageDistance;
+const gOpeningAngle = coreProportions.gOpeningAngle;
+const gInnerRadiusScale = coreProportions.gInnerRadius;
 const gLowerOuterOpeningAngle = Math.asin(
   gInnerRadiusScale * 2 * Math.sin(gOpeningAngle),
 );
@@ -1534,12 +1455,12 @@ function updateTextLayout(text: string) {
   canvas.dataset.lineCount = String(wrappedLines.length);
   drawDrumAnimation();
   letterHeight = letterWidth;
-  tYEndPoint = letterWidth * (13 / 45);
-  aBottomLineWidth = letterWidth * 0.25;
-  aTopLineWidth = letterWidth * 0.15;
-  aInnerLineHeight = letterHeight / 2;
+  tYEndPoint = letterWidth * coreProportions.tTopHeight;
+  aBottomLineWidth = letterWidth * coreProportions.aFootWidth;
+  aTopLineWidth = letterWidth * coreProportions.aTopWidth;
+  aInnerLineHeight = letterHeight * coreProportions.aCrossbarHeight;
   dAndGFirstStageDistance = letterHeight;
-  dAndGSecondStageDistance = letterHeight * 0.6;
+  dAndGSecondStageDistance = letterHeight * coreProportions.secondStageDistance;
   lightShowStartCoords = [0, height * 0.5];
   lightShowStartCoords2 = [width, height * 0.5];
 }
@@ -1609,7 +1530,7 @@ function queueAnimationFrame(callback: FrameRequestCallback) {
   animationFrameCallbacks.set(frameId, callback);
 }
 
-class Letter {
+abstract class Letter {
   readonly width: number;
   readonly height: number;
   readonly letterWidth: number;
@@ -1643,17 +1564,31 @@ class Letter {
     this.next = next;
   }
 
+  get context() {
+    return fontRenderer.context;
+  }
+
+  abstract get animationProgress(): number;
+
   animationFunc(ms = 0) {
-    if (this.shouldContinue()) {
+    const shouldContinue = this.shouldContinue();
+    fontRenderer.drawFrame(this.letterIndex, () => {
+      this.updateFunc.call(this, ms);
+      return this.animationProgress;
+    });
+    if (shouldContinue) {
       queueAnimationFrame(this.animationFunc.bind(this));
     } else {
       this.next(ms);
     }
-    this.updateFunc.call(this, ms);
   }
 }
 
 class DeclarativeGlyph extends Letter {
+  override get animationProgress() {
+    return this.progress / this.endPoint;
+  }
+
   declare progress: number;
   declare endPoint: number;
   declare definition: GlyphDefinition;
@@ -1741,19 +1676,19 @@ class DeclarativeGlyph extends Letter {
   }
 
   drawStroke(stroke: DeclarativeStroke, progress: number) {
-    ctx.beginPath();
+    this.context.beginPath();
 
     if (stroke.kind === "line") {
       const from = this.toCanvasPoint(stroke.from);
       const to = this.toCanvasPoint(stroke.to);
-      ctx.moveTo(from[0], from[1]);
-      ctx.lineTo(
+      this.context.moveTo(from[0], from[1]);
+      this.context.lineTo(
         from[0] + (to[0] - from[0]) * progress,
         from[1] + (to[1] - from[1]) * progress,
       );
     } else if (stroke.kind === "arc") {
       const centre = this.toCanvasPoint(stroke.centre);
-      ctx.ellipse(
+      this.context.ellipse(
         centre[0],
         centre[1],
         stroke.radius[0] * this.letterWidth,
@@ -1770,8 +1705,8 @@ class DeclarativeGlyph extends Letter {
       const control1 = this.toCanvasPoint(partialBezier.control1);
       const control2 = this.toCanvasPoint(partialBezier.control2);
       const to = this.toCanvasPoint(partialBezier.to);
-      ctx.moveTo(from[0], from[1]);
-      ctx.bezierCurveTo(
+      this.context.moveTo(from[0], from[1]);
+      this.context.bezierCurveTo(
         control1[0],
         control1[1],
         control2[0],
@@ -1781,8 +1716,8 @@ class DeclarativeGlyph extends Letter {
       );
     }
 
-    ctx.strokeStyle = this.definition.colour;
-    ctx.stroke();
+    this.context.strokeStyle = this.definition.colour;
+    this.context.stroke();
   }
 
   toCanvasPoint(point: NormalizedPoint): Point {
@@ -1794,6 +1729,10 @@ class DeclarativeGlyph extends Letter {
 }
 
 class DashedGlyph extends Letter {
+  override get animationProgress() {
+    return this.progress / this.letterWidth;
+  }
+
   private progress = 0;
   private readonly definition: DashedGlyphDefinition;
 
@@ -1818,15 +1757,15 @@ class DashedGlyph extends Letter {
   }
 
   private drawGlyph() {
-    ctx.fillStyle = this.definition.colour;
+    this.context.fillStyle = this.definition.colour;
     this.definition.bars.forEach((bar) => {
       const visibleWidth = Math.min(this.progress, bar.width * this.letterWidth);
       if (visibleWidth > 0) {
-        ctx.fillRect(
+        this.context.fillRect(
           this.startX + bar.x * this.letterWidth,
-          this.startY + bar.y * this.letterHeight - ctx.lineWidth / 2,
+          this.startY + bar.y * this.letterHeight - this.context.lineWidth / 2,
           visibleWidth,
-          ctx.lineWidth,
+          this.context.lineWidth,
         );
       }
     });
@@ -1835,6 +1774,10 @@ class DashedGlyph extends Letter {
 }
 
 class T1 extends Letter {
+  override get animationProgress() {
+    return 0.25 * this.xEnd / this.letterWidth;
+  }
+
   declare xEnd: number;
   declare yEnd: number;
   declare tStartPoint: Point;
@@ -1869,13 +1812,13 @@ class T1 extends Letter {
 
   drawT1() {
     this.tColour = `rgb(0, ${100 + ((this.xEnd * 1) % 255)}, 100)`;
-    drawLineXForwards({
+    drawLineXForwards(this.context, {
       initialCoords: this.tStartPoint,
       yPositionOffset: 0,
       length: this.xEnd,
       colour: this.tColour,
     });
-    drawLineYForwards({
+    drawLineYForwards(this.context, {
       initialCoords: this.tStartPoint,
       endPoint: 0,
       length: this.yEnd,
@@ -1890,6 +1833,10 @@ class T1 extends Letter {
 }
 
 class T2 extends Letter {
+  override get animationProgress() {
+    return 0.25 + 0.25 * this.xEnd / this.tXEndPoint2;
+  }
+
   declare xEnd: number;
   declare yEnd: number;
   declare tStartPoint: Point;
@@ -1920,19 +1867,19 @@ class T2 extends Letter {
     this.yEnd = 0;
     this.tStartPoint = [this.startX, this.startY];
     this.tYEndPoint = tYEndPoint;
-    this.tXEndPoint2 = this.letterWidth * 0.35;
+    this.tXEndPoint2 = this.letterWidth * coreProportions.tStemLeft;
     this.tYEndPoint2 = tYEndPoint;
     this.colour = `rgb(0, ${100 + ((this.letterWidth * 1) % 255)}, 100)`;
   }
 
   drawT2() {
-    drawLineXForwards({
+    drawLineXForwards(this.context, {
       initialCoords: this.tStartPoint,
       yPositionOffset: this.tYEndPoint,
       length: this.xEnd,
       colour: this.colour,
     });
-    drawLineYForwards({
+    drawLineYForwards(this.context, {
       initialCoords: this.tStartPoint,
       endPoint: this.letterWidth,
       length: this.yEnd,
@@ -1946,6 +1893,10 @@ class T2 extends Letter {
 }
 
 class T3 extends Letter {
+  override get animationProgress() {
+    return 0.5 + 0.25 * this.xEnd / this.tXEndPoint3;
+  }
+
   declare xEnd: number;
   declare yEnd: number;
   declare tStartPoint: Point;
@@ -1976,13 +1927,13 @@ class T3 extends Letter {
     this.yEnd = 0;
     this.tStartPoint = [this.startX, this.startY];
     this.tYEndPoint2 = tYEndPoint;
-    this.tXEndPoint2 = this.letterWidth * 0.35;
-    this.tXEndPoint3 = this.letterWidth * 0.35;
+    this.tXEndPoint2 = this.letterWidth * coreProportions.tStemLeft;
+    this.tXEndPoint3 = this.letterWidth * coreProportions.tStemLeft;
     this.colour = `rgb(0, ${100 + ((this.letterWidth * 1) % 255)}, 100)`;
   }
 
   drawT3() {
-    drawLineYForwards({
+    drawLineYForwards(this.context, {
       initialCoords: [
         this.tStartPoint[0],
         this.tStartPoint[1] + this.tYEndPoint2,
@@ -1991,7 +1942,7 @@ class T3 extends Letter {
       length: this.yEnd,
       colour: this.colour,
     });
-    drawLineXForwards({
+    drawLineXForwards(this.context, {
       initialCoords: [
         this.tStartPoint[0] + this.letterWidth,
         this.tStartPoint[1],
@@ -2008,6 +1959,10 @@ class T3 extends Letter {
 }
 
 class T4 extends Letter {
+  override get animationProgress() {
+    return 0.75 + 0.25 * this.yEnd / this.tYEndPoint4;
+  }
+
   declare xEnd: number;
   declare yEnd: number;
   declare tStartPoint: Point;
@@ -2041,14 +1996,14 @@ class T4 extends Letter {
     this.tStartPoint = [this.startX, this.startY];
     this.tYEndPoint = tYEndPoint;
     this.tYEndPoint2 = tYEndPoint;
-    this.tXEndPoint2 = this.letterWidth * 0.35;
+    this.tXEndPoint2 = this.letterWidth * coreProportions.tStemLeft;
     this.tXEndPoint4 = this.letterWidth - 2 * this.tXEndPoint2;
     this.tYEndPoint4 = this.letterHeight - this.tYEndPoint;
     this.colour = `rgb(0, ${100 + ((this.letterWidth * 1) % 255)}, 100)`;
   }
 
   drawT4() {
-    drawLineXForwards({
+    drawLineXForwards(this.context, {
       initialCoords: [
         this.tStartPoint[0] + this.tXEndPoint2,
         this.tStartPoint[1],
@@ -2057,7 +2012,7 @@ class T4 extends Letter {
       length: this.xEnd,
       colour: this.colour,
     });
-    drawLineYForwards({
+    drawLineYForwards(this.context, {
       initialCoords: [
         this.tStartPoint[0],
         this.tStartPoint[1] + this.tYEndPoint,
@@ -2074,6 +2029,10 @@ class T4 extends Letter {
 }
 
 class D1 extends Letter {
+  override get animationProgress() {
+    return 0.625 * this.dYEnd / this.dYEndPoint;
+  }
+
   declare dYEnd: number;
   declare dStartPoint: Point;
   declare dYEndPoint: number;
@@ -2104,8 +2063,7 @@ class D1 extends Letter {
 
   drawD1() {
     const animationProgress = this.dYEnd / this.dYEndPoint;
-    const colour = `rgb(150, ${10 + ((this.dYEnd * 1) % 255)}, ${10 + ((this.dYEnd * 2) % 255)
-      })`;
+    const colour = getCoreDColours(this.dYEnd).outer;
     const outerCurveStart: Point = [
       this.dStartPoint[0] + this.letterWidth / 2,
       this.dStartPoint[1],
@@ -2115,20 +2073,20 @@ class D1 extends Letter {
       this.dStartPoint[1] + this.letterHeight,
     ];
 
-    drawLineYForwards({
+    drawLineYForwards(this.context, {
       initialCoords: this.dStartPoint,
       endPoint: 0,
       length: this.dYEnd,
       colour,
     });
-    drawLineTowards({
+    drawLineTowards(this.context, {
       initialCoords: this.dStartPoint,
       endCoords: outerCurveStart,
       progress: animationProgress,
       colour,
     });
-    ctx.beginPath();
-    ctx.ellipse(
+    this.context.beginPath();
+    this.context.ellipse(
       this.dStartPoint[0] + this.letterWidth / 2,
       this.dStartPoint[1] + this.letterHeight / 2,
       this.letterWidth / 2,
@@ -2137,9 +2095,9 @@ class D1 extends Letter {
       -Math.PI / 2,
       -Math.PI / 2 + Math.PI * animationProgress,
     );
-    ctx.strokeStyle = colour;
-    ctx.stroke();
-    drawLineTowards({
+    this.context.strokeStyle = colour;
+    this.context.stroke();
+    drawLineTowards(this.context, {
       initialCoords: outerCurveEnd,
       endCoords: [
         this.dStartPoint[0],
@@ -2153,6 +2111,10 @@ class D1 extends Letter {
 }
 
 class D2 extends Letter {
+  override get animationProgress() {
+    return 0.625 + 0.375 * this.dYEnd / this.dYEndPoint2;
+  }
+
   declare dYEnd: number;
   declare dStartPoint: Point;
   declare dXEndPoint: number;
@@ -2179,58 +2141,55 @@ class D2 extends Letter {
 
     this.dYEnd = 0;
     this.dStartPoint = [this.startX, this.startY];
-    this.dXEndPoint = this.letterWidth * 0.1375;
+    this.dXEndPoint = this.letterWidth * coreProportions.dInnerStem;
     this.dYEndPoint2 = dAndGSecondStageDistance;
   }
 
   drawD2() {
     const animationProgress = this.dYEnd / this.dYEndPoint2;
-    const stemColour = `rgb(150, ${10 + ((this.dYEnd * 2) % 255)}, ${50 + ((this.dYEnd * 3) % 255)
-      })`;
-    const curveColour = `rgb(150, ${10 + ((this.dYEnd * 1) % 255)}, ${10 + ((this.dYEnd * 3) % 255)
-      })`;
+    const { stem: stemColour, curve: curveColour } = getCoreDColours(this.dYEnd);
     const innerCurveStart: Point = [
       this.dStartPoint[0] + this.letterWidth / 2,
-      this.dStartPoint[1] + this.letterHeight * 0.2,
+      this.dStartPoint[1] + this.letterHeight * coreProportions.dInset,
     ];
     const innerCurveEnd: Point = [
       innerCurveStart[0],
-      this.dStartPoint[1] + this.letterHeight * 0.8,
+      this.dStartPoint[1] + this.letterHeight * (1 - coreProportions.dInset),
     ];
     const innerStemTop: Point = [
       this.dStartPoint[0] + this.dXEndPoint,
-      this.dStartPoint[1] + this.letterWidth * 0.2,
+      this.dStartPoint[1] + this.letterWidth * coreProportions.dInset,
     ];
     const innerStemBottom: Point = [
       innerStemTop[0],
       innerStemTop[1] + this.dYEndPoint2,
     ];
 
-    drawLineYForwards({
+    drawLineYForwards(this.context, {
       initialCoords: [this.dStartPoint[0], innerStemTop[1]],
       endPoint: this.dXEndPoint,
       length: this.dYEnd,
       colour: stemColour,
     });
-    drawLineTowards({
+    drawLineTowards(this.context, {
       initialCoords: innerStemTop,
       endCoords: innerCurveStart,
       progress: animationProgress,
       colour: curveColour,
     });
-    ctx.beginPath();
-    ctx.ellipse(
+    this.context.beginPath();
+    this.context.ellipse(
       this.dStartPoint[0] + this.letterWidth / 2,
       this.dStartPoint[1] + this.letterHeight / 2,
-      this.letterWidth * 0.3,
-      this.letterHeight * 0.3,
+      this.letterWidth * coreProportions.dInnerRadius,
+      this.letterHeight * coreProportions.dInnerRadius,
       0,
       -Math.PI / 2,
       -Math.PI / 2 + Math.PI * animationProgress,
     );
-    ctx.strokeStyle = curveColour;
-    ctx.stroke();
-    drawLineTowards({
+    this.context.strokeStyle = curveColour;
+    this.context.stroke();
+    drawLineTowards(this.context, {
       initialCoords: innerCurveEnd,
       endCoords: innerStemBottom,
       progress: animationProgress,
@@ -2241,6 +2200,10 @@ class D2 extends Letter {
 }
 
 class G1 extends Letter {
+  override get animationProgress() {
+    return 0.625 * this.progress / this.endPoint;
+  }
+
   declare progress: number;
   declare startPoint: Point;
   declare endPoint: number;
@@ -2274,8 +2237,8 @@ class G1 extends Letter {
   drawG1() {
     const animationProgress = this.progress / this.endPoint;
 
-    ctx.beginPath();
-    ctx.ellipse(
+    this.context.beginPath();
+    this.context.ellipse(
       this.startPoint[0] + this.letterWidth / 2,
       this.startPoint[1] + this.letterHeight / 2,
       this.letterWidth / 2,
@@ -2284,13 +2247,17 @@ class G1 extends Letter {
       gLowerOuterOpeningAngle,
       gLowerOuterOpeningAngle + gOuterArcAngle * animationProgress,
     );
-    ctx.strokeStyle = this.colour;
-    ctx.stroke();
+    this.context.strokeStyle = this.colour;
+    this.context.stroke();
     this.progress = advanceTowards(this.progress, 1, this.endPoint);
   }
 }
 
 class G2 extends Letter {
+  override get animationProgress() {
+    return 0.625 + 0.375 * this.progress / this.endPoint;
+  }
+
   declare progress: number;
   declare endPoint: number;
   declare centre: Point;
@@ -2350,8 +2317,8 @@ class G2 extends Letter {
       this.outerRadius * Math.sin(gLowerOuterOpeningAngle),
     ];
     this.crossbarTopStart = [
-      this.startX + this.letterWidth * 0.5,
-      this.startY + this.letterHeight * 0.48,
+      this.startX + this.letterWidth * coreProportions.gCrossbarX,
+      this.startY + this.letterHeight * coreProportions.gCrossbarY,
     ];
     this.crossbarTopEnd = [
       this.lowerOuterStart[0],
@@ -2369,8 +2336,8 @@ class G2 extends Letter {
     this.progress = advanceTowards(this.progress, 1, this.endPoint);
     const animationProgress = this.progress / this.endPoint;
 
-    ctx.beginPath();
-    ctx.ellipse(
+    this.context.beginPath();
+    this.context.ellipse(
       this.centre[0],
       this.centre[1],
       this.innerRadius,
@@ -2380,34 +2347,34 @@ class G2 extends Letter {
       Math.PI * 2 - gOpeningAngle - gInnerArcAngle * animationProgress,
       true,
     );
-    ctx.strokeStyle = this.colour;
-    ctx.stroke();
+    this.context.strokeStyle = this.colour;
+    this.context.stroke();
 
-    drawLineTowards({
+    drawLineTowards(this.context, {
       initialCoords: this.upperOuterEnd,
       endCoords: this.upperInnerEnd,
       progress: animationProgress,
       colour: this.colour,
     });
-    drawLineTowards({
+    drawLineTowards(this.context, {
       initialCoords: this.crossbarTopStart,
       endCoords: this.crossbarTopEnd,
       progress: animationProgress,
       colour: this.colour,
     });
-    drawLineTowards({
+    drawLineTowards(this.context, {
       initialCoords: this.crossbarBottomStart,
       endCoords: this.crossbarBottomEnd,
       progress: animationProgress,
       colour: this.colour,
     });
-    drawLineTowards({
+    drawLineTowards(this.context, {
       initialCoords: this.crossbarTopStart,
       endCoords: this.crossbarBottomStart,
       progress: animationProgress,
       colour: this.colour,
     });
-    drawLineTowards({
+    drawLineTowards(this.context, {
       initialCoords: this.crossbarTopEnd,
       endCoords: this.lowerOuterStart,
       progress: animationProgress,
@@ -2417,6 +2384,10 @@ class G2 extends Letter {
 }
 
 class A1 extends Letter {
+  override get animationProgress() {
+    return 0.5 * this.aXEnd / this.aOuterLineRun;
+  }
+
   declare aStartCoords: Point;
   declare aStartCoords2: Point;
   declare aXEnd: number;
@@ -2471,7 +2442,7 @@ class A1 extends Letter {
       Math.max(0, this.aStartCoords[0] - imageMargin),
       Math.max(0, this.aStartCoords[1] - imageMargin),
     ];
-    this.imageData = getCanvasImageData(ctx,
+    this.imageData = getCanvasImageData(this.context,
       this.imageStart[0],
       this.imageStart[1],
       Math.min(
@@ -2486,20 +2457,20 @@ class A1 extends Letter {
   }
 
   drawA1() {
-    putCanvasImageData(ctx,
+    putCanvasImageData(this.context,
       this.imageData,
       this.imageStart[0],
       this.imageStart[1],
     );
     const outerLineDistance = Math.min(this.aXEnd, this.aOuterLineRun);
 
-    drawLineYDiagonal(
+    drawLineYDiagonal(this.context,
       this.aStartCoords,
       this.aEndCoords,
       outerLineDistance,
       this.aColour,
     );
-    drawLineYDiagonal(
+    drawLineYDiagonal(this.context,
       this.aStartCoords2,
       this.aEndCoords2,
       -outerLineDistance,
@@ -2511,13 +2482,13 @@ class A1 extends Letter {
       (outerLineDistance / this.aOuterLineRun) * this.aBottomLineWidth,
     );
 
-    drawLineXForwards({
+    drawLineXForwards(this.context, {
       initialCoords: this.aEndCoords,
       yPositionOffset: 0,
       length: bottomLineLength,
       colour: this.aColour,
     });
-    drawLineXForwards({
+    drawLineXForwards(this.context, {
       initialCoords: this.aEndCoords2,
       yPositionOffset: 0,
       length: -bottomLineLength,
@@ -2532,6 +2503,10 @@ class A1 extends Letter {
 let finalImage = getCanvasImageData(ctx, 0, 0, width, height);
 
 class A2 extends Letter {
+  override get animationProgress() {
+    return 0.5 + 0.5 * Math.min(this.aXEndFinal / this.aXEndPointFinal, 1);
+  }
+
   declare aXEndFinal: number;
   declare aXStep: number;
   declare aXEndPointFinal: number;
@@ -2598,7 +2573,7 @@ class A2 extends Letter {
       lineIndex === wrappedLines.length - 1
         ? height
         : Math.floor((lineIndex + 1) * lineHeight);
-    this.rowImage = getCanvasImageData(ctx,
+    this.rowImage = getCanvasImageData(this.context,
       0,
       this.rowTop,
       width,
@@ -2609,7 +2584,7 @@ class A2 extends Letter {
       this.aTopShapeCentreX - this.travelStartX,
     );
     const topShapeBottomY = crossbarY - aTopLineWidth / 2;
-    const topShapeTopWidth = ctx.lineWidth;
+    const topShapeTopWidth = this.context.lineWidth;
     const outerLineSlope = outerLineRun / this.letterHeight;
     const topShapeHeight =
       (aTopLineWidth - topShapeTopWidth) / (2 * outerLineSlope);
@@ -2643,7 +2618,7 @@ class A2 extends Letter {
   }
 
   drawA2() {
-    putCanvasImageData(ctx, this.rowImage, 0, this.rowTop);
+    putCanvasImageData(this.context, this.rowImage, 0, this.rowTop);
     const animationDistance = Math.min(
       this.aXEndFinal,
       this.aXEndPointFinal,
@@ -2653,37 +2628,37 @@ class A2 extends Letter {
       (this.travelStartX - this.aTopShapeCentreX) *
       (1 - animationProgress);
 
-    drawPolygon({
+    drawPolygon(this.context, {
       points: this.aTopShapePoints,
       xOffset: topShapeOffsetX,
       colour: this.aColour,
     });
 
-    ctx.beginPath();
-    ctx.moveTo(
+    this.context.beginPath();
+    this.context.moveTo(
       this.aCrossbarStartPoint[0] + topShapeOffsetX,
       this.aCrossbarStartPoint[1],
     );
-    ctx.lineTo(
+    this.context.lineTo(
       this.aCrossbarEndPoint[0] + topShapeOffsetX,
       this.aCrossbarEndPoint[1],
     );
-    ctx.strokeStyle = "yellow";
-    ctx.stroke();
+    this.context.strokeStyle = "yellow";
+    this.context.stroke();
 
-    drawLineTowards({
+    drawLineTowards(this.context, {
       initialCoords: this.aInnerLeftStart,
       endCoords: this.aInnerLeftEnd,
       progress: animationProgress,
       colour: this.aColour,
     });
-    drawLineTowards({
+    drawLineTowards(this.context, {
       initialCoords: this.aInnerRightStart,
       endCoords: this.aInnerRightEnd,
       progress: animationProgress,
       colour: this.aColour,
     });
-    drawLineTowards({
+    drawLineTowards(this.context, {
       initialCoords: this.aTopLineStart,
       endCoords: this.aTopLineEnd,
       progress: animationProgress,
@@ -2854,6 +2829,12 @@ function startAnimation(lineWidth: number) {
   ctx.lineCap = "square";
   ctx.lineWidth = lineWidth;
   canvas.dataset.lineWidth = String(lineWidth);
+  fontRenderer.reset(letters.map((letter, index) => ({
+    letter,
+    x: letterLayouts[index].x,
+    y: letterLayouts[index].y,
+    size: letterWidth,
+  })), lineWidth);
   canvas.dataset.animationState = "running";
   canvas.dataset.letterAnimationState = "running";
   canvas.dataset.lightShowState = "pending";
@@ -2895,6 +2876,10 @@ function startAnimation(lineWidth: number) {
   }
 }
 
+const customCoreGlyphs: Partial<Record<string, new (width: number, height: number, letterIndex: number, onComplete: () => void) => Letter>> = {
+  T: T1, D: D1, G: G1, Æ: A1, æ: A1,
+};
+
 function startWordAnimation(wordIndex: number) {
   startedWordCount = Math.max(startedWordCount, wordIndex + 1);
   canvas.dataset.startedWordCount = String(startedWordCount);
@@ -2905,270 +2890,23 @@ function startWordAnimation(wordIndex: number) {
     }
 
     const onComplete = () => {
-      if (selectedFont === "dashed" || !isTravellingCrossbarMarker(letter)) {
+      if (selectedFont.dashedDefinitions[letter] || !isTravellingCrossbarMarker(letter)) {
         finishScrollingLine(index);
       }
       finishLetter(wordIndex);
     };
-
-    const dashedDefinition = selectedFont === "dashed"
-      ? dashedDefinitionsByLetter[letter]
-      : undefined;
+    const dashedDefinition = selectedFont.dashedDefinitions[letter];
     if (dashedDefinition) {
-      new DashedGlyph(width, height, index, dashedDefinition, onComplete)
-        .animationFunc();
+      new DashedGlyph(width, height, index, dashedDefinition, onComplete).animationFunc();
       return;
     }
-
-    if (letter === "'" || letter === "’") {
-      new DeclarativeGlyph(
-        width,
-        height,
-        index,
-        apostropheDefinition,
-        onComplete,
-      ).animationFunc();
-    } else if (letter === ",") {
-      new DeclarativeGlyph(
-        width,
-        height,
-        index,
-        commaDefinition,
-        onComplete,
-      ).animationFunc();
-    } else if (letter === "-") {
-      new DeclarativeGlyph(
-        width,
-        height,
-        index,
-        hyphenDefinition,
-        onComplete,
-      ).animationFunc();
-    } else if (letter === "0") {
-      new DeclarativeGlyph(
-        width,
-        height,
-        index,
-        zeroDefinition,
-        onComplete,
-      ).animationFunc();
-    } else if (letter === "1") {
-      new DeclarativeGlyph(
-        width,
-        height,
-        index,
-        oneDefinition,
-        onComplete,
-      ).animationFunc();
-    } else if (letter === "2") {
-      new DeclarativeGlyph(
-        width,
-        height,
-        index,
-        twoDefinition,
-        onComplete,
-      ).animationFunc();
-    } else if (letter === "3") {
-      new DeclarativeGlyph(
-        width,
-        height,
-        index,
-        threeDefinition,
-        onComplete,
-      ).animationFunc();
-    } else if (letter === "T") {
-      new T1(width, height, index, onComplete).animationFunc();
-    } else if (letter === "D") {
-      new D1(width, height, index, onComplete).animationFunc();
-    } else if (letter === "A") {
-      new DeclarativeGlyph(
-        width,
-        height,
-        index,
-        aDefinition,
-        onComplete,
-      ).animationFunc();
-    } else if (isTravellingCrossbarMarker(letter)) {
-      new A1(width, height, index, onComplete).animationFunc();
-    } else if (letter === "G") {
-      new G1(width, height, index, onComplete).animationFunc();
-    } else if (letter === "E") {
-      new DeclarativeGlyph(
-        width,
-        height,
-        index,
-        eDefinition,
-        onComplete,
-      ).animationFunc();
-    } else if (letter === "S") {
-      new DeclarativeGlyph(
-        width,
-        height,
-        index,
-        sDefinition,
-        onComplete,
-      ).animationFunc();
-    } else if (letter === "C") {
-      new DeclarativeGlyph(
-        width,
-        height,
-        index,
-        cDefinition,
-        onComplete,
-      ).animationFunc();
-    } else if (letter === "B") {
-      new DeclarativeGlyph(
-        width,
-        height,
-        index,
-        bDefinition,
-        onComplete,
-      ).animationFunc();
-    } else if (letter === "F") {
-      new DeclarativeGlyph(
-        width,
-        height,
-        index,
-        fDefinition,
-        onComplete,
-      ).animationFunc();
-    } else if (letter === "H") {
-      new DeclarativeGlyph(
-        width,
-        height,
-        index,
-        hDefinition,
-        onComplete,
-      ).animationFunc();
-    } else if (letter === "I") {
-      new DeclarativeGlyph(
-        width,
-        height,
-        index,
-        iDefinition,
-        onComplete,
-      ).animationFunc();
-    } else if (letter === "J") {
-      new DeclarativeGlyph(
-        width,
-        height,
-        index,
-        jDefinition,
-        onComplete,
-      ).animationFunc();
-    } else if (letter === "K") {
-      new DeclarativeGlyph(
-        width,
-        height,
-        index,
-        kDefinition,
-        onComplete,
-      ).animationFunc();
-    } else if (letter === "L") {
-      new DeclarativeGlyph(
-        width,
-        height,
-        index,
-        lDefinition,
-        onComplete,
-      ).animationFunc();
-    } else if (letter === "M") {
-      new DeclarativeGlyph(
-        width,
-        height,
-        index,
-        mDefinition,
-        onComplete,
-      ).animationFunc();
-    } else if (letter === "N") {
-      new DeclarativeGlyph(
-        width,
-        height,
-        index,
-        nDefinition,
-        onComplete,
-      ).animationFunc();
-    } else if (letter === "O") {
-      new DeclarativeGlyph(
-        width,
-        height,
-        index,
-        oDefinition,
-        onComplete,
-      ).animationFunc();
-    } else if (letter === "P") {
-      new DeclarativeGlyph(
-        width,
-        height,
-        index,
-        pDefinition,
-        onComplete,
-      ).animationFunc();
-    } else if (letter === "Q") {
-      new DeclarativeGlyph(
-        width,
-        height,
-        index,
-        qDefinition,
-        onComplete,
-      ).animationFunc();
-    } else if (letter === "R") {
-      new DeclarativeGlyph(
-        width,
-        height,
-        index,
-        rDefinition,
-        onComplete,
-      ).animationFunc();
-    } else if (letter === "U") {
-      new DeclarativeGlyph(
-        width,
-        height,
-        index,
-        uDefinition,
-        onComplete,
-      ).animationFunc();
-    } else if (letter === "V") {
-      new DeclarativeGlyph(
-        width,
-        height,
-        index,
-        vDefinition,
-        onComplete,
-      ).animationFunc();
-    } else if (letter === "W") {
-      new DeclarativeGlyph(
-        width,
-        height,
-        index,
-        wDefinition,
-        onComplete,
-      ).animationFunc();
-    } else if (letter === "X") {
-      new DeclarativeGlyph(
-        width,
-        height,
-        index,
-        xDefinition,
-        onComplete,
-      ).animationFunc();
-    } else if (letter === "Y") {
-      new DeclarativeGlyph(
-        width,
-        height,
-        index,
-        yDefinition,
-        onComplete,
-      ).animationFunc();
-    } else if (letter === "Z") {
-      new DeclarativeGlyph(
-        width,
-        height,
-        index,
-        zDefinition,
-        onComplete,
-      ).animationFunc();
+    const definition = coreDefinitionsByLetter[letter];
+    if (definition) {
+      new DeclarativeGlyph(width, height, index, definition, onComplete).animationFunc();
+      return;
     }
+    const CustomGlyph = customCoreGlyphs[letter];
+    if (CustomGlyph) new CustomGlyph(width, height, index, onComplete).animationFunc();
   });
 }
 
@@ -3177,6 +2915,7 @@ function isTravellingCrossbarMarker(letter: string) {
 }
 
 function drawLineYDiagonal(
+  ctx: CanvasRenderingContext2D,
   initialCoords: Point,
   endCoords: Point,
   variable: number,
@@ -3189,7 +2928,7 @@ function drawLineYDiagonal(
   ctx.stroke();
 }
 
-function drawLineTowards({
+function drawLineTowards(ctx: CanvasRenderingContext2D, {
   initialCoords,
   endCoords,
   progress,
@@ -3205,7 +2944,7 @@ function drawLineTowards({
   ctx.stroke();
 }
 
-function drawPolygon({ points, xOffset, colour }: PolygonOptions) {
+function drawPolygon(ctx: CanvasRenderingContext2D, { points, xOffset, colour }: PolygonOptions) {
   ctx.beginPath();
   ctx.moveTo(points[0][0] + xOffset, points[0][1]);
   for (let i = 1; i < points.length; i++) {
@@ -3216,7 +2955,7 @@ function drawPolygon({ points, xOffset, colour }: PolygonOptions) {
   ctx.stroke();
 }
 
-function drawLineXForwards({
+function drawLineXForwards(ctx: CanvasRenderingContext2D, {
   initialCoords,
   yPositionOffset,
   length,
@@ -3229,7 +2968,7 @@ function drawLineXForwards({
   ctx.stroke();
 }
 
-function drawLineYForwards({
+function drawLineYForwards(ctx: CanvasRenderingContext2D, {
   initialCoords,
   endPoint,
   length,

@@ -1,4 +1,4 @@
-import { test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 const reviewPauseMs = 1_500;
 
@@ -74,4 +74,25 @@ test("review video: MIDI CC config and demo upload", async ({ page }) => {
   await page.getByRole("button", { name: "Upload to cloud" }).click();
   await page.locator("#upload-status").scrollIntoViewIfNeeded();
   await pauseForReview(page, 2_500);
+});
+
+
+test("review video: Core-Grey-Outline fill fade and full glyph set", async ({ page }, testInfo) => {
+  await page.goto("/tda.html?font=core-grey-outline&text=TDAGBOS&animationDurationMs=2500&lightShow=false");
+  const canvas = page.locator("#canvas");
+  await canvas.scrollIntoViewIfNeeded();
+  await pauseForReview(page, 400);
+  await canvas.screenshot({ path: testInfo.outputPath("core-grey-outline-fade.png") });
+  await expect(canvas).toHaveAttribute("data-letter-animation-state", "complete", { timeout: 15000 });
+  await canvas.screenshot({ path: testInfo.outputPath("core-grey-outline-complete.png") });
+  await page.getByLabel("Letter phase").fill("1");
+  await page.getByLabel("Text", { exact: true }).fill("ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123 ',- ÆÆ");
+  await expect(canvas).toHaveAttribute("data-letter-animation-state", "complete", { timeout: 15000 });
+  await canvas.screenshot({ path: testInfo.outputPath("core-grey-outline-alphabet.png") });
+  await page.getByLabel("Font", { exact: true }).selectOption("core");
+  await expect(canvas).toHaveAttribute("data-font", "core");
+  await page.getByLabel("Font", { exact: true }).selectOption("dashed");
+  await expect(canvas).toHaveAttribute("data-font", "dashed");
+  await page.getByLabel("Font", { exact: true }).selectOption("core-grey-outline");
+  await expect(canvas).toHaveAttribute("data-letter-animation-state", "complete", { timeout: 15000 });
 });

@@ -74,6 +74,28 @@ build checks. Run browser tests only when the task calls for them or when the
 change needs browser-level visual evidence.
 
 ## Alternative font styles
+
+### Core-Grey-Outline
+
+Core-Grey-Outline uses Core's glyph shapes and outline animation. The outline
+is always `#808080`. The fill uses Core's outline colours. The whole fill fades
+uniformly from transparent to opaque as the glyph animates. Counters remain
+transparent. D's fill blends its Core stem and curve colours.
+
+Choose **Core-Grey-Outline** in the Font selector or use
+`tda.html?font=core-grey-outline`.
+
+`src/fonts/index.ts` registers the fonts. Each font provides a `FontRenderer`
+defined in `src/fonts/core-renderer.ts`. The animations draw to its `context`.
+`reset` receives the glyph layout and line width. `drawFrame` calls the glyph's
+drawing callback, which returns its normalized progress.
+Core draws directly to the display canvas. `src/fonts/core-grey-outline.ts`
+uses a separate outline canvas and repaints the fill at its current opacity on
+each frame.
+`src/fonts/core-geometry.ts` defines the shared finished contours and custom
+glyph proportions. Implement new rendering styles through `FontRenderer`.
+Keep font-name conditions out of Core's animation classes.
+
 ### lined / dashed Capitals
 Each Letter is the same shape as the core style. All letters are uppercase. However, they are all made of horizontal lines only.
 For Example the capital T would have say 3 horizontal longer lines for the top bar, and then say 7 shorter horizontal lines for the stick.

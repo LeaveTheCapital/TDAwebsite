@@ -3010,6 +3010,9 @@ export const zDefinition: GlyphDefinition = {
   },
 };
 
+const cOuterDiagonal = 0.5 * Math.SQRT1_2;
+const cInnerDiagonal = 0.32 * Math.SQRT1_2;
+
 export const cDefinition: GlyphDefinition = {
   colour: "rgb(40, 100, 220)",
   strokes: [
@@ -3025,8 +3028,8 @@ export const cDefinition: GlyphDefinition = {
     {
       id: "c-lower-terminal-cap",
       kind: "line",
-      from: [0.85, 0.85],
-      to: [0.73, 0.73],
+      from: [0.5 + cOuterDiagonal, 0.5 + cOuterDiagonal],
+      to: [0.5 + cInnerDiagonal, 0.5 + cInnerDiagonal],
     },
     {
       id: "c-inner-curve",
@@ -3039,20 +3042,20 @@ export const cDefinition: GlyphDefinition = {
     {
       id: "c-upper-terminal-cap",
       kind: "line",
-      from: [0.73, 0.27],
-      to: [0.85, 0.15],
+      from: [0.5 + cInnerDiagonal, 0.5 - cInnerDiagonal],
+      to: [0.5 + cOuterDiagonal, 0.5 - cOuterDiagonal],
     },
   ],
   pixelContract: {
     required: [
-      [0.85, 0.15],
+      [0.5 + cOuterDiagonal, 0.5 - cOuterDiagonal],
       [0.5, 0],
       [0, 0.5],
       [0.5, 1],
-      [0.85, 0.85],
-      [0.73, 0.73],
+      [0.5 + cOuterDiagonal, 0.5 + cOuterDiagonal],
+      [0.5 + cInnerDiagonal, 0.5 + cInnerDiagonal],
       [0.18, 0.5],
-      [0.73, 0.27],
+      [0.5 + cInnerDiagonal, 0.5 - cInnerDiagonal],
     ],
     forbidden: [
       [0.5, 0.5],
