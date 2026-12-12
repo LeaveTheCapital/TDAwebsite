@@ -411,6 +411,22 @@ body[data-developer-mode="false"] .is-scrolling .lyrics-track {
   color: white;
 }
 
+#midi-transport-messages {
+  color: white;
+  max-width: 28rem;
+  white-space: normal;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+#midi-transport-messages span:nth-last-of-type(2) {
+  color: #ff5555;
+}
+
+#midi-transport-messages span:last-of-type {
+  color: #55ff55;
+}
+
 .song-status {
   display: inline-flex;
   align-items: center;

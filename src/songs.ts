@@ -11,6 +11,7 @@ export interface SongSection {
 export interface Song {
   name: string;
   hasMidiDrumNotes?: boolean;
+  bassDrumSteps?: readonly number[];
   specials?: import("./song-specials.ts").SongSpecial[];
   sections: SongSection[];
 }
@@ -45,6 +46,7 @@ export const songsByProgram = new Map<number, Song>([
     0,
     {
       name: "gcses",
+      bassDrumSteps: [1, 9, 11],
       sections: [
         { id: "Intro", bars: 4, beats: 0, lyrics: null, notes: "drum intro", tonverk: "section A bars 1-4 of 16" },
         { id: "Piano Intro", bars: 8, beats: 0, lyrics: null, notes: "drum and piano intro" },

@@ -91,6 +91,17 @@ export class ScrollingLyrics {
     this.startPulse = this.getPulse();
   }
 
+  suspend(): void {
+    if (this.frame !== undefined) cancelAnimationFrame(this.frame);
+    this.frame = undefined;
+  }
+
+  resume(): void {
+    if (!this.active || this.frame !== undefined) return;
+    this.lastFrame = performance.now();
+    this.frame = requestAnimationFrame((timestamp) => { this.draw(timestamp); });
+  }
+
   reset(): void {
     if (this.frame !== undefined) cancelAnimationFrame(this.frame);
     this.frame = undefined;

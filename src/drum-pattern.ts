@@ -79,12 +79,24 @@ export interface DrumPatternState {
   hiHatOpening: number;
 }
 
-export function getDrumPatternState(pulse: number): DrumPatternState {
+export function getDrumPatternState(
+  pulse: number,
+  bassDrumSteps: readonly number[] = [1],
+): DrumPatternState {
   const pulseInBar = normalizePulse(pulse) % midiClocksPerBar;
   const beatInBar = Math.floor(pulseInBar / midiClocksPerQuarterNote);
   const pulseInBeat = pulseInBar % midiClocksPerQuarterNote;
   const pulseInEighth = pulseInBar % midiClocksPerEighthNote;
-  const bassDrumHit = pulseInBar === 0;
+  const bassHitPulses = bassDrumSteps.map((step) =>
+    (step - 1) * midiClocksPerBar / 16
+  );
+  const bassDrumHit = bassHitPulses.includes(pulseInBar);
+  const pulsesSinceBassHit = Math.min(...bassHitPulses.map((hit) =>
+    (pulseInBar - hit + midiClocksPerBar) % midiClocksPerBar
+  ));
+  const pulsesUntilBassHit = Math.min(...bassHitPulses.map((hit) =>
+    (hit - pulseInBar + midiClocksPerBar) % midiClocksPerBar
+  ));
   const snareDrumHit =
     (beatInBar === 1 || beatInBar === 3) && pulseInBeat === 0;
   const hiHatHit = pulseInEighth === 0;
@@ -92,17 +104,16 @@ export function getDrumPatternState(pulse: number): DrumPatternState {
     (beatInBar === 1 || beatInBar === 3) &&
     pulseInBeat < drumHitVisiblePulses;
   const bassSwingHalfPulses = drumHitVisiblePulses / 2;
-  const bassSwingStart = midiClocksPerBar - drumHitVisiblePulses;
-  const bassReturnStart = midiClocksPerBar - bassSwingHalfPulses;
-  const bassBeaterProgress = pulseInBar < bassSwingStart
+  const bassBeaterProgress = pulsesUntilBassHit > drumHitVisiblePulses ||
+    pulsesUntilBassHit === 0
     ? 1
-    : pulseInBar < bassReturnStart
-      ? 1 - (pulseInBar - bassSwingStart) / bassSwingHalfPulses
-      : (pulseInBar - bassReturnStart) / bassSwingHalfPulses;
+    : pulsesUntilBassHit > bassSwingHalfPulses
+      ? (pulsesUntilBassHit - bassSwingHalfPulses) / bassSwingHalfPulses
+      : 1 - pulsesUntilBassHit / bassSwingHalfPulses;
 
   return {
     bassDrumHit,
-    bassDrumHitVisible: pulseInBar < drumHitVisiblePulses,
+    bassDrumHitVisible: pulsesSinceBassHit < drumHitVisiblePulses,
     bassBeaterProgress,
     snareDrumHit,
     snareDrumVisible,

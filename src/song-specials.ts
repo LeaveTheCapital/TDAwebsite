@@ -11,15 +11,23 @@ export interface SongSpecial {
 }
 
 export interface SongSpecialRenderer {
-  start(context: SongSpecialContext): () => void;
+  start(context: SongSpecialContext): SongSpecialPlayback;
+}
+
+export interface SongSpecialPlayback {
+  stop(): void;
+  pause(): void;
+  resume(): void;
 }
 
 const pastelFireworks: SongSpecialRenderer = {
   start({ canvas }) {
     canvas.classList.add("is-active");
     const ctx = canvas.getContext("2d");
-    if (!ctx) return () => {
-      canvas.classList.remove("is-active");
+    if (!ctx) return {
+      stop: () => { canvas.classList.remove("is-active"); },
+      pause: () => {},
+      resume: () => {},
     };
 
     let frame = 0;
@@ -75,12 +83,20 @@ const pastelFireworks: SongSpecialRenderer = {
     };
     animation = requestAnimationFrame(draw);
 
-    return () => {
-      cancelAnimationFrame(animation);
-      window.removeEventListener("resize", resize);
-      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-      particles = [];
-      canvas.classList.remove("is-active");
+    return {
+      stop() {
+        cancelAnimationFrame(animation);
+        window.removeEventListener("resize", resize);
+        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        particles = [];
+        canvas.classList.remove("is-active");
+      },
+      pause() {
+        cancelAnimationFrame(animation);
+      },
+      resume() {
+        animation = requestAnimationFrame(draw);
+      },
     };
   },
 };
@@ -93,16 +109,15 @@ export function applySongSpecials(
   canvas: HTMLCanvasElement,
   specials: SongSpecial[] | undefined,
   section: SongSection | undefined,
-): () => void {
-  if (!section) return () => {};
-  const cleanups = (specials ?? []).flatMap((special) => {
+): SongSpecialPlayback {
+  const playbacks = (specials ?? []).flatMap((special) => {
     const renderer = songSpecialRenderers[special.id];
-    if (!renderer || !special.sections.includes(section.id)) return [];
+    if (!renderer || !section || !special.sections.includes(section.id)) return [];
     return [renderer.start({ canvas, section })];
   });
-  return () => {
-    cleanups.forEach((cleanup) => {
-      cleanup();
-    });
+  return {
+    stop() { playbacks.forEach((playback) => { playback.stop(); }); },
+    pause() { playbacks.forEach((playback) => { playback.pause(); }); },
+    resume() { playbacks.forEach((playback) => { playback.resume(); }); },
   };
 }

@@ -20,7 +20,6 @@
         </div>
         <canvas id="canvas" width="900" height="400"></canvas>
         <div class="section-details" data-developer-only aria-label="Active song section" aria-live="polite">
-            <output id="song-name">Song: –</output>
             <output id="section-id">Section: –</output>
             <output id="section-notes">Notes: –</output>
         </div>
@@ -42,7 +41,10 @@
                 <output id="transport-position">Bar – · Beat –</output>
                 <output id="clock-bpm">– BPM</output>
             </div>
+            <output id="song-name">Current song: –</output>
             <output id="queued-song">Queued song: –</output>
+            <output id="song-change-received">Song change received: –</output>
+            <output id="midi-transport-messages">MIDI transport: –</output>
         </div>
         <span class="song-status">
             <button id="use-speech-text" type="button" aria-pressed="false">Use speech text</button>

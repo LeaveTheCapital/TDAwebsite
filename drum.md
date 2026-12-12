@@ -38,7 +38,9 @@ pulses and one eighth note contains 12 pulses.
 | 4 and | 84 | — | — | Hit |
 
 The pattern repeats from pulse 0 at the start of every bar. The bass drum hits
-only on beat 1. The snare in the middle-right zone hits on beats 2 and 4. The
+on beat 1 by default. A song's `bassDrumSteps` overrides its kick pattern using
+one-based steps in a 16-step bar. GCSES uses steps 1, 9, and 11, which are MIDI
+pulses 0, 48, and 60. The snare in the middle-right zone hits on beats 2 and 4. The
 middle-left zone stays empty. The hi-hat hits on every
 eighth note: 1, and, 2, and, 3, and, 4, and.
 
@@ -89,8 +91,8 @@ area, separated by a half-rem top gap.
 Selecting a song shows every instrument in its resting pose and in shades of
 grey. An instrument gains its normal colours as soon as its first hit starts,
 then stays coloured for the rest of that song. The closed and open hi-hat notes
-share one colour state. Pause and silent sections keep all instruments visible
-in their resting poses, preserving which ones have played. Stop and song
+share one colour state. Pause freezes all instruments at their current positions.
+Silent sections keep them in their resting poses, preserving which ones have played. Stop and song
 changes reset all instruments to grey. The intro without a selected song has
 an empty overlay.
 
@@ -152,8 +154,7 @@ canvas renderer.
 have been hit during the current song and colours those instruments. After
 MIDI Start it passes the current pulse to the pure timing function and redraws
 the drums with their current hit states. MIDI Start resets the transport to
-pulse 0. MIDI Stop resets the colours. Pause shows every instrument at rest,
-with the bass beater at contact, the snare stick raised, and the hi-hat open.
+pulse 0. MIDI Stop resets the colours. Pause preserves the current drum frame.
 Resuming continues from
 the same pulse position. The first beat after MIDI Start has no bass beater
 lead-in; subsequent bars use the previous bar's final six pulses.

@@ -10,7 +10,7 @@ import { fonts, getFont } from "./fonts/index.ts";
 import { coreDefinitionsByLetter, coreProportions, getCoreDColours } from "./fonts/core-geometry.ts";
 import { ScrollingLyrics } from "./scrolling-lyrics.ts";
 import { renderSvgWordmark } from "./svg-wordmark.ts";
-import { applySongSpecials } from "./song-specials.ts";
+import { applySongSpecials, type SongSpecialPlayback } from "./song-specials.ts";
 
 import "./audio-visualizer.ts";
 import {
@@ -66,6 +66,10 @@ const songButtons = getElement("#song-buttons");
 const transportPosition = getOutput("#transport-position");
 const clockBpm = getOutput("#clock-bpm");
 const queuedSongOutput = getOutput("#queued-song");
+const songChangeReceived = getOutput("#song-change-received");
+const midiTransportMessages = getOutput("#midi-transport-messages");
+const recentMidiTransportMessages: string[] = [];
+let midiTransportMessageCount = 0;
 const songName = getOutput("#song-name");
 const useSpeechTextButton = getButton("#use-speech-text");
 const captions = getElement("#captions");
@@ -91,13 +95,15 @@ let lastMidiDrumHits: Partial<Record<DrumInstrument, number>> = {};
 const playedDrums = new Set<DrumInstrument>();
 let midiTransportState: "stopped" | "running" | "paused" = "stopped";
 let midiClockPulseCount: number = 0;
+let pendingMidiStart: number | undefined;
+const pendingMidiStartClocks: Array<MessageEvent | undefined> = [];
+const midiStartConfirmationMs = 50;
 let selectedSongProgram: number | undefined;
-let readySongProgram = defaultSongProgram;
 let queuedSongProgram: number | undefined;
 let activeSong: Song | undefined;
 let activeSectionIndex = -1;
 let activeSectionEndPulse = 0;
-let stopActiveSpecials = () => {};
+let activeSpecials: SongSpecialPlayback | undefined;
 const specialCanvas = document.createElement("canvas");
 specialCanvas.className = "song-special-canvas";
 specialCanvas.setAttribute("aria-hidden", "true");
@@ -227,7 +233,7 @@ function selectSong(program: number) {
 
   selectedSongProgram = program;
   resetTransportForSelection();
-  songName.value = `Song: ${song.name}`;
+  songName.value = `Current song: ${song.name}`;
   canvas.dataset.displayMode = "song";
   if (!isUsingSpeechText) clearAnimatedText();
   updateSelectionButtonStates();
@@ -237,7 +243,7 @@ function selectSong(program: number) {
 function showIntro(updateLocation = true) {
   selectedSongProgram = undefined;
   resetTransportForSelection();
-  songName.value = "Song: –";
+  songName.value = "Current song: –";
   canvas.dataset.displayMode = "intro";
   updateSelectionButtonStates();
   updateFakeMidiButtonStates();
@@ -263,12 +269,12 @@ introButton.type = "button";
 introButton.textContent = "TDA";
 introButton.setAttribute("aria-pressed", "true");
 introButton.addEventListener("click", () => {
-  readySongProgram = defaultSongProgram;
-  clearQueuedSong();
+  queueSong(defaultSongProgram);
   showIntro();
 });
 songButtons.append(introButton);
 canvas.dataset.displayMode = "intro";
+queueSong(defaultSongProgram);
 
 songsByProgram.forEach((song, program) => {
   const button = document.createElement("button");
@@ -590,7 +596,7 @@ function drawDrumAnimation() {
 
   const pattern = activeSong?.hasMidiDrumNotes === true
     ? getMidiDrumState(midiClockPulseCount, lastMidiDrumHits)
-    : getDrumPatternState(midiClockPulseCount);
+    : getDrumPatternState(midiClockPulseCount, activeSong?.bassDrumSteps);
   if (pattern.bassDrumHit) playedDrums.add("bass");
   if (pattern.snareDrumHit) playedDrums.add("snare");
   if (pattern.lowTomHit) playedDrums.add("lowTom");
@@ -611,22 +617,64 @@ function drawDrumAnimation() {
   );
 }
 
+function showMidiTransportMessage(message: string) {
+  midiTransportMessageCount += 1;
+  recentMidiTransportMessages.push(`${midiTransportMessageCount}. ${message}`);
+  if (recentMidiTransportMessages.length > 4) recentMidiTransportMessages.shift();
+  midiTransportMessages.replaceChildren("MIDI transport: ");
+  recentMidiTransportMessages.forEach((recentMessage, index) => {
+    if (index > 0) midiTransportMessages.append(" → ");
+    const entry = document.createElement("span");
+    entry.textContent = recentMessage;
+    midiTransportMessages.append(entry);
+  });
+}
+
 function handleMidiStart() {
+  showMidiTransportMessage("Start (FA)");
+  cancelPendingMidiStart();
+  pendingMidiStart = window.setTimeout(() => {
+    pendingMidiStart = undefined;
+    const clocks = pendingMidiStartClocks.splice(0);
+    startMidiTransport();
+    clocks.forEach((event) => { handleMidiClock(event); });
+  }, midiStartConfirmationMs);
+}
+
+function cancelPendingMidiStart() {
+  if (pendingMidiStart !== undefined) window.clearTimeout(pendingMidiStart);
+  pendingMidiStart = undefined;
+  pendingMidiStartClocks.length = 0;
+}
+
+function startMidiTransport() {
+  const program = selectedSongProgram ?? queuedSongProgram;
+  if (program === undefined) return;
+  selectSong(program);
+  resumeMidiTransport();
+}
+
+function handleMidiContinue() {
+  showMidiTransportMessage("Continue (FB)");
+  cancelPendingMidiStart();
+  if (midiTransportState === "running") return;
   if (selectedSongProgram === undefined) {
-    if (readySongProgram === undefined) return;
-    selectSong(readySongProgram);
+    if (queuedSongProgram === undefined) return;
+    selectSong(queuedSongProgram);
   }
+  resumeMidiTransport();
+}
 
-  if (midiTransportState === "running") {
-    pauseMidiTransport();
-    return;
-  }
-
+function resumeMidiTransport() {
   const isStartingFromReset = midiTransportState === "stopped";
+  songChangeReceived.value = "Song change received: –";
 
   isFollowingMidiClock = true;
   midiTransportState = "running";
   transportPosition.dataset.transport = midiTransportState;
+  resumeAnimationFrames();
+  scrollingLyrics.resume();
+  if (!isStartingFromReset) activeSpecials?.resume();
   midiClockTimestamps = [];
   setClockBpm(fakeMidiTimer === undefined ? undefined : fakeMidiBeatsPerMinute);
   drawDrumFrame();
@@ -649,18 +697,30 @@ function pauseMidiTransport() {
   transportPosition.dataset.transport = midiTransportState;
   midiClockTimestamps = [];
   setClockBpm(undefined);
-  drawDrumFrame();
+  pauseAnimationFrames();
+  scrollingLyrics.suspend();
+  activeSpecials?.pause();
 }
 
 function handleMidiStop() {
-  if (selectedSongProgram === undefined) return;
-
-  readySongProgram = queuedSongProgram ?? selectedSongProgram;
-  clearQueuedSong();
-  showIntro(false);
+  showMidiTransportMessage("Stop (FC)");
+  if (pendingMidiStart !== undefined) {
+    cancelPendingMidiStart();
+    showMidiTransportMessage("Song change");
+    const program = queuedSongProgram ?? selectedSongProgram;
+    if (program !== undefined) selectSong(program);
+    songChangeReceived.value = "Song change received: True";
+    return;
+  }
+  cancelPendingMidiStart();
+  if (midiTransportState === "running") pauseMidiTransport();
 }
 
 function resetTransportForSelection() {
+  cancelPendingMidiStart();
+  resumeAnimationFrames();
+  activeSpecials?.stop();
+  activeSpecials = undefined;
   scrollingLyrics.reset();
   if (fakeMidiTimer !== undefined) {
     window.clearInterval(fakeMidiTimer);
@@ -694,6 +754,10 @@ function resetTransportForSelection() {
 }
 
 function handleMidiClock(event?: MessageEvent) {
+  if (pendingMidiStart !== undefined) {
+    pendingMidiStartClocks.push(event);
+    return;
+  }
   if (!isFollowingMidiClock) {
     return;
   }
@@ -756,8 +820,8 @@ function setMidiDevice(name?: string) {
 }
 
 function startSelectedSong() {
-  stopActiveSpecials();
-  stopActiveSpecials = () => {};
+  activeSpecials?.stop();
+  activeSpecials = undefined;
   specialCanvas.classList.remove("is-active");
   scrollingLyrics.reset();
   activeSong = selectedSongProgram === undefined
@@ -794,8 +858,8 @@ function moveToNextSongSection() {
 
   activeSectionIndex += 1;
   const section = activeSong.sections[activeSectionIndex];
-  stopActiveSpecials();
-  stopActiveSpecials = applySongSpecials(specialCanvas, activeSong.specials, section);
+  activeSpecials?.stop();
+  activeSpecials = applySongSpecials(specialCanvas, activeSong.specials, section);
   const sectionBeats = section.bars * beatsPerBar + section.beats;
   const sectionStartPulse = activeSectionEndPulse;
 
@@ -882,11 +946,12 @@ function updateTransportPosition() {
 
 function startFakeMidiTimer() {
   if (fakeMidiTimer !== undefined ||
-    (selectedSongProgram === undefined && readySongProgram === undefined)) {
+    (selectedSongProgram === undefined && queuedSongProgram === undefined)) {
     return;
   }
 
-  handleMidiStart();
+  showMidiTransportMessage("Start (FA)");
+  startMidiTransport();
   setClockBpm(fakeMidiBeatsPerMinute);
   setMidiDevice("Fake MIDI");
   fakeMidiTimer = window.setInterval(handleMidiClock, fakeMidiClockIntervalMs);
@@ -902,7 +967,8 @@ function stopFakeMidiTimer() {
   }
 
   if (wasRunning) {
-    handleMidiStop();
+    showMidiTransportMessage("Stop (FC)");
+    pauseMidiTransport();
   }
   if (!activeMidiInput) {
     setMidiDevice(undefined);
@@ -913,7 +979,7 @@ function stopFakeMidiTimer() {
 function updateFakeMidiButtonStates() {
   const isRunning = fakeMidiTimer !== undefined;
   startFakeMidiButton.disabled = isRunning ||
-    (selectedSongProgram === undefined && readySongProgram === undefined);
+    (selectedSongProgram === undefined && queuedSongProgram === undefined);
   stopFakeMidiButton.disabled = !isRunning;
 }
 
@@ -954,11 +1020,13 @@ function refreshMidiInputOptions() {
 }
 
 function disconnectActiveMidiInput() {
+  cancelPendingMidiStart();
   if (!activeMidiInput) {
     return;
   }
 
   activeMidiInput.removeListener("start", handleMidiStart);
+  activeMidiInput.removeListener("continue", handleMidiContinue);
   activeMidiInput.removeListener("stop", handleMidiStop);
   activeMidiInput.removeListener("clock", handleMidiClock);
   activeMidiInput.channels[1].removeListener("noteon", handleMidiNoteOn);
@@ -998,6 +1066,7 @@ function connectToMidiInput(inputId: string) {
   activeMidiInput = midiInput;
   setMidiDevice(activeMidiInput.name);
   activeMidiInput.addListener("start", handleMidiStart);
+  activeMidiInput.addListener("continue", handleMidiContinue);
   activeMidiInput.addListener("stop", handleMidiStop);
   activeMidiInput.addListener("clock", handleMidiClock);
   activeMidiInput.channels[1].addListener("noteon", handleMidiNoteOn);
@@ -1493,6 +1562,20 @@ interface VerticalLineOptions {
 const animationFrameCallbacks = new Map<number, FrameRequestCallback>();
 let nextAnimationCallbackId = 0;
 let pendingAnimationFrame: number | undefined;
+let animationFramesPaused = false;
+
+function pauseAnimationFrames() {
+  animationFramesPaused = true;
+  if (pendingAnimationFrame !== undefined) cancelAnimationFrame(pendingAnimationFrame);
+  pendingAnimationFrame = undefined;
+}
+
+function resumeAnimationFrames() {
+  animationFramesPaused = false;
+  if (pendingAnimationFrame === undefined && animationFrameCallbacks.size > 0) {
+    pendingAnimationFrame = window.requestAnimationFrame(runAnimationFrame);
+  }
+}
 
 function cancelPendingAnimationFrames() {
   if (pendingAnimationFrame !== undefined) cancelAnimationFrame(pendingAnimationFrame);
@@ -1528,7 +1611,7 @@ function finishPendingSongLyrics() {
 
 function queueAnimationFrame(callback: FrameRequestCallback) {
   animationFrameCallbacks.set(nextAnimationCallbackId++, callback);
-  if (pendingAnimationFrame === undefined) {
+  if (!animationFramesPaused && pendingAnimationFrame === undefined) {
     pendingAnimationFrame = window.requestAnimationFrame(runAnimationFrame);
   }
 }
