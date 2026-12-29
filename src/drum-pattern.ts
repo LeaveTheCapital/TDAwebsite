@@ -88,14 +88,14 @@ export function getDrumPatternState(
   const pulseInBeat = pulseInBar % midiClocksPerQuarterNote;
   const pulseInEighth = pulseInBar % midiClocksPerEighthNote;
   const bassHitPulses = bassDrumSteps.map((step) =>
-    (step - 1) * midiClocksPerBar / 16
+    (step - 1) * midiClocksPerBar / 16,
   );
   const bassDrumHit = bassHitPulses.includes(pulseInBar);
   const pulsesSinceBassHit = Math.min(...bassHitPulses.map((hit) =>
-    (pulseInBar - hit + midiClocksPerBar) % midiClocksPerBar
+    (pulseInBar - hit + midiClocksPerBar) % midiClocksPerBar,
   ));
   const pulsesUntilBassHit = Math.min(...bassHitPulses.map((hit) =>
-    (hit - pulseInBar + midiClocksPerBar) % midiClocksPerBar
+    (hit - pulseInBar + midiClocksPerBar) % midiClocksPerBar,
   ));
   const snareDrumHit =
     (beatInBar === 1 || beatInBar === 3) && pulseInBeat === 0;
