@@ -133,6 +133,14 @@ canvas {
   display: block;
 }
 
+.song-special-canvas.is-exclusive {
+  background: black;
+}
+
+.canvas-container:has(> .song-special-canvas.is-exclusive) > :not(.song-special-canvas) {
+  visibility: hidden;
+}
+
 .svg-letter-preview {
   display: flex;
   justify-content: center;

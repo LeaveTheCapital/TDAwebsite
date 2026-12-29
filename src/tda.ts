@@ -107,7 +107,7 @@ let activeSpecials: SongSpecialPlayback | undefined;
 const specialCanvas = document.createElement("canvas");
 specialCanvas.className = "song-special-canvas";
 specialCanvas.setAttribute("aria-hidden", "true");
-document.body.append(specialCanvas);
+performanceCanvases.append(specialCanvas);
 let activeLyricCues: LyricCue[] = [];
 let activeLyricCueIndex = -1;
 let nextLyricCuePulse = Number.POSITIVE_INFINITY;
@@ -859,16 +859,32 @@ function moveToNextSongSection() {
   activeSectionIndex += 1;
   const section = activeSong.sections[activeSectionIndex];
   activeSpecials?.stop();
-  activeSpecials = applySongSpecials(specialCanvas, activeSong.specials, section);
   const sectionBeats = section.bars * beatsPerBar + section.beats;
   const sectionStartPulse = activeSectionEndPulse;
 
-  activeSectionEndPulse += sectionBeats * midiClocksPerQuarterNote;
+  const sectionDurationPulses = sectionBeats * midiClocksPerQuarterNote;
+  activeSectionEndPulse += sectionDurationPulses;
+  activeSpecials = applySongSpecials(
+    specialCanvas,
+    activeSong.specials,
+    section,
+    () => Math.min(1, Math.max(0,
+      (midiClockPulseCount - sectionStartPulse) / Math.max(1, sectionDurationPulses),
+    )),
+  );
   transportPosition.dataset.section = section.id;
   sectionId.value = `Section: ${section.id}`;
   sectionNotes.value = `Notes: ${section.notes ?? "–"}`;
 
-  startSectionLyrics(section.lyrics, sectionStartPulse);
+  if (activeSpecials.replacesContent) {
+    clearAnimatedText();
+    activeLyricCues = [];
+    activeLyricCueIndex = -1;
+    nextLyricCuePulse = Number.POSITIVE_INFINITY;
+    delete transportPosition.dataset.lyricCue;
+  } else {
+    startSectionLyrics(section.lyrics, sectionStartPulse);
+  }
 }
 
 function startSectionLyrics(lyrics: string | null, sectionStartPulse: number) {
